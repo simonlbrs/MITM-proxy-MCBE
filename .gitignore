@@ -1,0 +1,10 @@
+node_modules/
+dist/
+profiles/
+logs/
+.env
+config.json
+settings.json*
+
+# Modules personnels
+src/private/

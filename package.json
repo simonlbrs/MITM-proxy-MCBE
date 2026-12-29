@@ -1,0 +1,31 @@
+{
+  "name": "bedrock-mitm",
+  "version": "1.0.0",
+  "description": "Serveur local Man-in-the-Middle pour Minecraft Bedrock Edition avec exécution de modules en arrière-plan (Alt-Tab)",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "start": "tsx src/index.ts",
+    "headless": "tsx src/index.ts --headless",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "bedrock-protocol": "^3.40.0",
+    "dotenv": "^16.4.7",
+    "minecraft-data": "^3.70.0",
+    "vec3": "^0.1.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "optionalDependencies": {
+    "@roamhq/wrtc": "^0.10.0"
+  }
+}

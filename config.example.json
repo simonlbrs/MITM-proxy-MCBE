@@ -1,0 +1,11 @@
+{
+  "host": "127.0.0.1",
+  "port": 19133,
+  "version": "1.26.70",
+  "offline": false,
+  "listenHost": "0.0.0.0",
+  "listenPort": 19132,
+  "profilesFolder": "./profiles",
+  "commandPrefix": ".",
+  "clientTimeoutMs": 200
+}

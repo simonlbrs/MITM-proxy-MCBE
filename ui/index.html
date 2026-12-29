@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bedrock MITM</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23223b3a' d='M0 0h8v8H0z'/%3E%3Cpath fill='%23efc04f' d='M3 1h2v2H3zM1 3h2v2H1zM5 3h2v2H5zM3 5h2v2H3z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --ground: #1b302f;
+    --plot: #244140;
+    --furrow: #355654;
+    --leaf: #a9c4b7;
+    --chalk: #f1f6ef;
+    --wheat: #efc04f;
+    --alert: #ff9c86;
+    --display: Bahnschrift, "DIN Alternate", "Barlow", "Segoe UI", sans-serif;
+    --body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--ground); color: var(--chalk); font: 15px/1.5 var(--body); padding-bottom: 104px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--wheat); outline-offset: 2px; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 32px 40px; }
+  header { display: flex; align-items: flex-end; gap: 16px 56px; margin-bottom: 32px; border-bottom: 1px solid var(--furrow); }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { position: relative; padding: 10px 18px 14px; background: none; border: 0; color: var(--leaf); font: 600 17px/1.2 var(--display); }
+  .tabs button:hover { color: var(--chalk); }
+  .tabs button[aria-selected=true] { color: var(--chalk); box-shadow: inset 0 -3px var(--wheat); }
+  .tabs button.on::after { content: ""; position: absolute; top: 9px; right: 6px; width: 7px; height: 7px; background: var(--wheat); }
+  [role=tabpanel] { outline-offset: 12px; }
+  .cols { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 32px 56px; align-items: start; }
+  h1 { margin: 0 0 12px; font: 600 34px/1.1 var(--display); letter-spacing: -.01em; }
+  h2 { margin: 0 0 16px; font: 600 21px/1.2 var(--display); }
+  .hint { margin: 6px 0 0; color: var(--leaf); font-size: 13.5px; }
+
+  label.field { display: block; font-size: 14px; color: var(--leaf); }
+  .input { width: 100%; margin-top: 5px; padding: 10px 12px; background: var(--plot); border: 1px solid var(--furrow); border-radius: 4px; color: var(--chalk); }
+  .input:hover { border-color: #55807c; }
+  .input[aria-invalid=true] { border-color: var(--alert); }
+  .row { display: flex; gap: 12px; margin-top: 14px; }
+  .row > * { flex: 1; min-width: 0; }
+
+  .text-btn { padding: 6px 0; background: none; border: 0; color: var(--wheat); text-align: left; }
+  .text-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .solid { padding: 11px 22px; background: var(--wheat); color: #2a2205; border: 0; border-radius: 4px; font-weight: 600; }
+  .solid:hover { background: #f8d069; }
+  .solid.stop { background: var(--chalk); color: #1b302f; }
+  .solid:disabled { opacity: .55; cursor: default; }
+  .save-fav { display: flex; gap: 8px; margin-top: 12px; }
+  .save-fav .input { margin: 0; }
+  .save-fav .solid { padding: 8px 14px; flex: none; }
+
+  .favs { list-style: none; margin: 0; padding: 0; }
+  .favs li { display: flex; align-items: stretch; border-top: 1px solid var(--furrow); }
+  .favs li:last-child { border-bottom: 1px solid var(--furrow); }
+  .fav { flex: 1; min-width: 0; padding: 10px 8px; background: none; border: 0; text-align: left; }
+  .fav:hover { background: var(--plot); }
+  .fav[aria-pressed=true] { background: var(--plot); box-shadow: inset 3px 0 var(--wheat); padding-left: 14px; }
+  .fav b, .fav span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fav b { font-weight: 600; }
+  .fav span { color: var(--leaf); font-size: 13.5px; }
+  .del { width: 40px; background: none; border: 0; color: var(--leaf); font-size: 19px; }
+  .del:hover { color: var(--alert); }
+
+  #farmList .mod, #miningList .mod { padding: 0 12px 0 14px; }
+  .mod.selected { background: var(--plot); box-shadow: inset 3px 0 var(--wheat); }
+  .mod { border-top: 1px solid var(--furrow); }
+  .mod:last-child { border-bottom: 1px solid var(--furrow); }
+  .mod-head { display: flex; align-items: center; gap: 16px; padding: 11px 0; }
+  .mod-title { flex: 1; min-width: 0; padding: 0; background: none; border: 0; text-align: left; }
+  button.mod-title:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  .mod-title b { font-weight: 600; }
+  .mod-title span { display: block; color: var(--leaf); font-size: 13.5px; }
+  .live { color: var(--wheat); font-size: 13.5px; }
+
+  .switch { position: relative; flex: none; width: 42px; height: 24px; }
+  .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .switch i { display: block; height: 100%; border-radius: 4px; background: #3f605d; pointer-events: none; transition: background .12s; }
+  .switch i::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 2px; background: var(--chalk); transition: transform .12s; }
+  .switch input:checked + i { background: var(--wheat); }
+  .switch input:checked + i::after { transform: translateX(18px); background: #2a2205; }
+  .option { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .switch input:focus-visible + i { outline: 2px solid var(--wheat); outline-offset: 2px; }
+
+  .farm { display: grid; grid-template-columns: minmax(0, 1fr) 238px; gap: 32px; }
+  fieldset { border: 0; margin: 0 0 20px; padding: 0; }
+  legend, .slider label { padding: 0; font-size: 14px; color: var(--leaf); }
+  .slider { margin-bottom: 20px; }
+  .slider div { display: flex; justify-content: space-between; align-items: baseline; }
+  .slider output { font: 600 18px/1.3 var(--display); }
+  input[type=range] { width: 100%; margin: 8px 0 0; accent-color: var(--wheat); }
+  .crops { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .crop { position: relative; }
+  .crop input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .crop span { display: flex; align-items: center; gap: 8px; padding: 7px 12px 7px 10px; border: 1px solid var(--furrow); border-radius: 4px; color: var(--leaf); }
+  .crop span::before { content: ""; width: 12px; height: 12px; border: 2px solid var(--c); }
+  .crop input:checked + span { background: var(--plot); border-color: #55807c; color: var(--chalk); }
+  .crop input:checked + span::before { background: var(--c); }
+  .crop input:not(:checked) + span { text-decoration: line-through; }
+  .crop input:focus-visible + span { outline: 2px solid var(--wheat); outline-offset: 2px; }
+  .field-map svg { display: block; width: 100%; background: #3b2f27; }
+  .field-map p { margin: 8px 0 0; color: var(--leaf); font-size: 13.5px; }
+
+  .auth { margin-bottom: 32px; display: flex; align-items: center; gap: 32px; padding: 20px 24px; background: var(--chalk); color: #1b302f; border-radius: 4px; }
+  .auth p { margin: 2px 0 0; }
+  .auth strong { font: 600 19px/1.3 var(--display); }
+  .auth output { font: 600 32px/1 var(--display); letter-spacing: .06em; user-select: all; }
+  .auth a { color: #1b302f; font-weight: 600; }
+
+  details.log { margin-top: 32px; }
+  .log summary { cursor: pointer; color: var(--leaf); }
+  .log summary:hover { color: var(--chalk); }
+  .log pre { height: 220px; margin: 12px 0 0; padding: 12px 14px; overflow: auto; background: #142524; border-radius: 4px; font: 12.5px/1.55 "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .log .warn { color: var(--wheat); } .log .error { color: var(--alert); }
+
+  .bar { position: fixed; inset: auto 0 0; background: #142524; border-top: 1px solid var(--furrow); }
+  .bar > div { max-width: 1120px; min-height: 84px; margin: 0 auto; padding: 14px 32px; display: flex; align-items: center; gap: 24px; }
+  .bar p { margin: 0; }
+  #state { flex: 1; min-width: 0; }
+  #state b { font: 600 17px/1.3 var(--display); }
+  #state p { color: var(--leaf); font-size: 14px; overflow-wrap: anywhere; }
+  #state.failed b { color: var(--alert); }
+  .bar .solid { flex: none; min-width: 172px; font-size: 16px; }
+
+  @media (max-width: 860px) {
+    main { padding: 24px 20px; }
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    header { flex-direction: column; align-items: stretch; }
+    h1 { margin: 0; }
+    .auth { flex-direction: column; align-items: flex-start; gap: 16px; }
+    .bar > div { padding: 12px 20px; }
+  }
+  @media (max-width: 600px) {
+    .tabs button { flex: 1; padding: 10px 6px 14px; font-size: 16px; }
+    .tabs button.on::after { right: 2px; }
+    .farm { grid-template-columns: minmax(0, 1fr); }
+    .field-map { max-width: 238px; }
+    .bar > div { flex-direction: column; align-items: stretch; gap: 10px; }
+    body { padding-bottom: 150px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Bedrock MITM</h1>
+    <div class="tabs" role="tablist" aria-label="Réglages">
+      <button type="button" role="tab" id="tab-server" aria-controls="panel-server">Serveur</button>
+      <button type="button" role="tab" id="tab-farm" aria-controls="panel-farm">Farm</button>
+      <button type="button" role="tab" id="tab-mining" aria-controls="panel-mining">Minage</button>
+      <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools">Debug</button>
+    </div>
+  </header>
+
+  <section class="auth" id="auth" hidden role="status">
+    <div>
+      <strong>Connexion Microsoft requise</strong>
+      <p>Ouvrez <a id="authLink" target="_blank" rel="noopener noreferrer"></a> et entrez ce code. Le serveur démarre dès que c'est validé.</p>
+    </div>
+    <output id="authCode"></output>
+  </section>
+
+  <section class="cols" role="tabpanel" id="panel-server" aria-labelledby="tab-server">
+    <div>
+    <h2>Se connecter à</h2>
+    <label class="field">Adresse ou IP
+      <input class="input" id="host" autocomplete="off" spellcheck="false" placeholder="play.exemple.com">
+    </label>
+    <div class="row">
+      <label class="field">Port <input class="input" id="port" inputmode="numeric" autocomplete="off"></label>
+      <label class="field">Version <select class="input" id="version"></select></label>
+    </div>
+    <button class="text-btn" id="addFav" type="button" style="margin-top:10px">Ajouter aux favoris</button>
+    <form class="save-fav" id="favForm" hidden>
+      <input class="input" id="favName" aria-label="Nom du favori" placeholder="Nom du serveur" maxlength="60" autocomplete="off">
+      <button class="solid">Ajouter</button>
+    </form>
+
+    </div>
+    <div>
+    <h2>Favoris</h2>
+    <ul class="favs" id="favs"></ul>
+    <p class="hint" id="noFavs">Aucun favori. Entrez une adresse puis ajoutez-la pour la retrouver ici.</p>
+    <button class="text-btn" id="undo" type="button" hidden></button>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="panel-farm" aria-labelledby="tab-farm" hidden>
+    <div class="cols">
+      <div>
+        <h2>Cultures</h2>
+        <div id="farmList"></div>
+        <p class="hint" style="margin-top:14px">Un module activé démarre dès que vous arrivez sur le serveur.</p>
+      </div>
+      <div id="farmDetail"></div>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="panel-mining" aria-labelledby="tab-mining" hidden>
+    <div class="cols">
+      <div>
+        <h2>Mines</h2>
+        <div id="miningList"></div>
+        <p class="hint" style="margin-top:14px">Un module activé démarre dès que vous arrivez sur le serveur.</p>
+      </div>
+      <div id="miningDetail"></div>
+    </div>
+  </section>
+
+  <section role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden>
+    <h2>Modules de debug</h2>
+    <div id="toolList"></div>
+    <details class="log" id="logBox"><summary>Journal</summary><pre id="log" tabindex="0"></pre></details>
+  </section>
+</main>
+
+<div class="bar"><div>
+  <div id="state" role="status"><b id="stateTitle"></b><p id="stateText"></p></div>
+  <button class="solid" id="go" type="button">Démarrer le serveur</button>
+</div></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const COLORS = { potatoes: '#d9b36c', carrots: '#f08a3c', beetroot: '#d2577a', wheat: '#efc04f', nether_wart: '#c0392f',
+  coal: '#8b9490', iron: '#dcb196', copper: '#e07a4f', gold: '#f6d743', redstone: '#e2402f', lapis: '#4d7be0', diamond: '#6fe3dd',
+  emerald: '#3fce6e', quartz: '#ece5da', debris: '#9c6b57', custom: '#b98be8' };
+const fr = (n) => String(n).replace('.', ',');
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+
+let setup, server, favorites, modules;
+let live = { status: 'stopped', activeModules: [] };
+let lastLog = 0, localError = null, offline = false, saveTimer = 0, undoFav = null;
+
+async function api(path, body) {
+  const res = await fetch('/api/' + path, body === undefined ? {} : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  const data = await res.json();
+  if (!res.ok) throw Object.assign(new Error(data.error), { fromServer: true });
+  return data;
+}
+
+const payload = () => ({ server, favorites, modules });
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => api('settings', payload()).catch(fail), 250);
+}
+function fail(err) {
+  localError = err.fromServer ? err.message : null;
+  if (!err.fromServer) offline = true;
+  renderState();
+}
+
+/* Serveur et favoris */
+const sameServer = (a, b) => a.host.toLowerCase() === b.host.toLowerCase() && Number(a.port) === Number(b.port);
+
+function fillServer() {
+  $('host').value = server.host;
+  $('port').value = server.port;
+  if (server.version && ![...$('version').options].some((o) => o.value === server.version)) {
+    $('version').append(new Option(server.version, server.version));
+  }
+  $('version').value = server.version;
+}
+function readServer() {
+  let host = $('host').value.trim();
+  const match = /^([^:\s]+):(\d+)$/.exec(host);
+  if (match && document.activeElement !== $('host')) {
+    host = $('host').value = match[1];
+    $('port').value = match[2];
+  }
+  server = { host, port: Number($('port').value) || 0, version: $('version').value };
+  localError = null;
+  $('host').removeAttribute('aria-invalid');
+  renderFavs(); renderState(); save();
+}
+function renderFavs() {
+  $('favs').replaceChildren(...favorites.map((fav) => {
+    const pick = el('button', { className: 'fav', type: 'button' },
+      el('b', { textContent: fav.name }),
+      el('span', { textContent: fav.port === 19132 ? fav.host : `${fav.host}:${fav.port}` }));
+    pick.setAttribute('aria-pressed', String(sameServer(fav, server)));
+    pick.onclick = () => {
+      server = { host: fav.host, port: fav.port, version: fav.version };
+      localError = null; $('host').removeAttribute('aria-invalid');
+      fillServer(); renderFavs(); renderState(); save();
+      $('favs').children[favorites.indexOf(fav)].firstChild.focus();
+    };
+    const del = el('button', { className: 'del', type: 'button', textContent: '×', title: 'Retirer des favoris' });
+    del.setAttribute('aria-label', `Retirer ${fav.name} des favoris`);
+    del.onclick = () => {
+      undoFav = { fav, index: favorites.indexOf(fav) };
+      favorites = favorites.filter((f) => f !== fav);
+      renderFavs(); save(); $('undo').focus();
+    };
+    return el('li', {}, pick, del);
+  }));
+  $('noFavs').hidden = favorites.length > 0;
+  $('addFav').hidden = !$('favForm').hidden || !server.host || favorites.some((f) => sameServer(f, server));
+  $('undo').hidden = !undoFav;
+  if (undoFav) $('undo').textContent = `Remettre ${undoFav.fav.name} dans les favoris`;
+}
+$('undo').onclick = () => {
+  favorites.splice(undoFav.index, 0, undoFav.fav);
+  undoFav = null; renderFavs(); save();
+};
+$('addFav').onclick = () => {
+  $('favForm').hidden = false; $('favName').value = ''; renderFavs(); $('favName').focus();
+};
+$('favName').onkeydown = (e) => { if (e.key === 'Escape') { $('favForm').hidden = true; renderFavs(); $('addFav').focus(); } };
+$('favForm').onsubmit = async (e) => {
+  e.preventDefault();
+  readServer(); clearTimeout(saveTimer);
+  const fav = { ...server, name: $('favName').value.trim() || server.host };
+  try {
+    const saved = await api('settings', { ...payload(), favorites: [...favorites, fav] });
+    if (saved.favorites.length === favorites.length) {
+      $('host').setAttribute('aria-invalid', 'true');
+      localError = "Cette adresse n'est pas valide. Exemple : play.exemple.com ou 192.168.1.20";
+      renderState();
+      return;
+    }
+    favorites = saved.favorites; undoFav = null; $('favForm').hidden = true; renderFavs();
+  } catch (err) { fail(err); }
+};
+for (const id of ['host', 'port', 'version']) $(id).oninput = readServer;
+$('host').onblur = () => { if ($('host').value.includes(':')) readServer(); };
+$('host').onkeydown = (e) => { if (e.key === 'Enter' && !$('go').disabled && live.status === 'stopped') $('go').click(); };
+
+/* Champ vu de dessus : les mêmes blocs que ceux retenus par le module */
+function drawField(box, farm) {
+  const size = 17, mid = 8, crops = farm.crops, feetToCrop = 0.56;
+  let cells = '', count = 0;
+  for (let x = 0; x < size; x++) for (let z = 0; z < size; z++) {
+    const dx = x - mid, dz = z - mid;
+    const inside = dx * dx + dz * dz + feetToCrop * feetToCrop <= farm.range * farm.range;
+    if (inside) count++;
+    const color = inside ? COLORS[crops[z % crops.length]] : '#4d3d31';
+    cells += `<rect x="${x}" y="${z}" width=".9" height=".9" fill="${color}"/>`;
+  }
+  cells += `<rect x="${mid + .1}" y="${mid + .1}" width=".7" height=".7" fill="#f1f6ef" stroke="#1b302f" stroke-width=".2"/>`;
+  box.firstChild.innerHTML = `<svg viewBox="0 0 ${size - .1} ${size - .1}" shape-rendering="crispEdges" role="img" aria-label="Zone de récolte vue de dessus">${cells}</svg>`;
+  box.lastChild.textContent = `${count} plants à portée, vous êtes au centre.`;
+}
+function slider(name, label, limit, value, text, onChange) {
+  const id = `r-${name}`;
+  const out = el('output', { textContent: text(value) });
+  const input = el('input', { type: 'range', id, min: limit.min, max: limit.max, step: limit.step, value });
+  const sync = () => { const v = Number(input.value); out.textContent = text(v); input.setAttribute('aria-valuetext', text(v)); onChange(v); };
+  input.oninput = sync; input.setAttribute('aria-valuetext', text(value));
+  return el('div', { className: 'slider' }, el('div', {}, el('label', { htmlFor: id, textContent: label }), out), input);
+}
+function toggle(name, label, hint, value, onChange) {
+  const id = `o-${name}`;
+  const box = el('input', { type: 'checkbox', id, checked: value });
+  box.setAttribute('role', 'switch');
+  box.onchange = () => onChange(box.checked);
+  return el('div', { className: 'slider' },
+    el('div', { className: 'option' }, el('label', { htmlFor: id, textContent: label }), el('span', { className: 'switch' }, box, el('i'))),
+    el('p', { className: 'hint', textContent: hint }));
+}
+function choices(legend, warning, items, selected, onChange) {
+  const list = el('div', { className: 'crops' });
+  const note = el('p', { className: 'hint', textContent: warning, hidden: true });
+  for (const item of items) {
+    const box = el('input', { type: 'checkbox', checked: selected.includes(item.id) });
+    box.onchange = () => {
+      const next = items.map((i) => i.id).filter((id) => id === item.id ? box.checked : selected.includes(id));
+      note.hidden = next.length > 0;
+      if (!next.length) { box.checked = true; return; }
+      selected = next; onChange(next);
+    };
+    const chip = el('label', { className: 'crop' }, box, el('span', { textContent: item.label }));
+    chip.style.setProperty('--c', item.color ?? COLORS[item.id]);
+    list.append(chip);
+  }
+  return el('fieldset', {}, el('legend', { textContent: legend }), list, note);
+}
+/* Réglages déclarés par le module lui-même */
+function customControls(mod) {
+  const values = modules[mod.name].options;
+  return mod.customOptions.map((option) => {
+    const name = `${mod.name}-${option.id}`, set = (value) => { values[option.id] = value; save(); };
+    if (option.type === 'toggle') return toggle(name, option.label, option.hint ?? '', values[option.id], set);
+    const text = (v) => v === 0 && option.zeroLabel ? option.zeroLabel : `${fr(v)} ${option.unit}`;
+    const control = slider(name, option.label, option, values[option.id], text, set);
+    if (option.hint) control.append(el('p', { className: 'hint', textContent: option.hint }));
+    return control;
+  });
+}
+function miningPanel(mod) {
+  const mining = modules[mod.name].mining;
+  const speed = slider(`${mod.name}-t`, 'Vitesse de minage', setup.limits.mining.blocksPerSecond, mining.blocksPerSecond,
+    (v) => `${fr(v)} bloc${v >= 2 ? 's' : ''} par seconde`, (v) => { mining.blocksPerSecond = v; save(); });
+  speed.append(el('p', { className: 'hint', textContent: 'Si le serveur refuse des blocs, baissez la vitesse ou prenez une meilleure pioche.' }));
+  const panel = el('div', {},
+    choices('Blocs à miner', 'Gardez au moins un type de bloc.', mod.miningTargets, mining.targets, (next) => { mining.targets = next; save(); }));
+  if (mod.miningTargets.some((t) => t.id === 'custom')) {
+    panel.append(el('p', { className: 'hint', style: 'margin:-10px 0 20px', textContent: "« Blocs ajoutés par le serveur » vise tout ce qui n'existe pas dans le jeu de base, y compris les machines et décorations posées par des joueurs." }));
+  }
+  panel.append(speed, slider(`${mod.name}-r`, 'Portée autour de vous', setup.limits.mining.range, mining.range,
+    (v) => `${fr(v)} bloc${v >= 2 ? 's' : ''}`, (v) => { mining.range = v; save(); }), ...customControls(mod));
+  return panel;
+}
+function farmPanel(mod) {
+  const farm = modules[mod.name].farm;
+  const map = el('div', { className: 'field-map' }, el('div'), el('p'));
+  const rate = el('p', { className: 'hint' });
+  const refresh = () => {
+    rate.textContent = `${fr(Math.round(200 / farm.ticksBetweenBreaks) / 10)} plants par seconde au maximum.` +
+      (farm.ticksBetweenBreaks < 1 ? ' Sous 1 tick, deux plants partent dans le même paquet : le serveur peut en refuser.' : '');
+    drawField(map, farm);
+  };
+  const controls = el('div');
+  if (mod.crops.length > 1) {
+    controls.append(choices('Cultures à casser', 'Gardez au moins une culture.', mod.crops, farm.crops, (next) => { farm.crops = next; refresh(); save(); }));
+  }
+  const delay = slider(`${mod.name}-t`, 'Délai entre deux plants', setup.limits.farm.ticksBetweenBreaks, farm.ticksBetweenBreaks,
+    (v) => `${fr(v)} tick${v >= 2 ? 's' : ''}`, (v) => { farm.ticksBetweenBreaks = v; refresh(); save(); });
+  delay.append(rate);
+  controls.append(delay, slider(`${mod.name}-r`, 'Portée autour de vos pieds', setup.limits.farm.range, farm.range,
+    (v) => `${fr(v)} bloc${v >= 2 ? 's' : ''}`, (v) => { farm.range = v; refresh(); save(); }));
+  controls.append(...customControls(mod));
+  refresh();
+  return el('div', { className: 'farm', id: `p-${mod.name}` }, controls, map);
+}
+/* Ligne d'un module : nom, état en jeu, interrupteur. `onSelect` la rend cliquable. */
+function moduleRow(mod, onSelect) {
+  const box = el('input', { type: 'checkbox', checked: modules[mod.name].autoStart });
+  box.setAttribute('role', 'switch');
+  box.setAttribute('aria-label', `Activer ${mod.name}`);
+  box.onchange = () => { modules[mod.name].autoStart = box.checked; renderTabMarks(); save(); };
+  const title = el(onSelect ? 'button' : 'div', { className: 'mod-title' },
+    el('b', { textContent: mod.name }), el('span', { textContent: mod.description }));
+  if (onSelect) { title.type = 'button'; title.onclick = onSelect; title.dataset.mod = mod.name; }
+  return el('div', { className: 'mod' }, el('div', { className: 'mod-head' },
+    title, el('span', { className: 'live', id: `live-${mod.name}` }), el('label', { className: 'switch' }, box, el('i'))));
+}
+const farmMods = () => setup.modules.filter((m) => m.crops);
+const miningMods = () => setup.modules.filter((m) => m.miningTargets);
+const toolMods = () => setup.modules.filter((m) => !m.crops && !m.miningTargets);
+
+/* Liste de modules à gauche, réglages du module choisi à droite */
+const selected = { farm: 'allcrops', mining: 'mining' };
+function renderGroup(group, mods, makePanel) {
+  const list = $(`${group}List`), detail = $(`${group}Detail`);
+  list.replaceChildren(...mods.map((mod) => {
+    const isSelected = mod.name === selected[group];
+    const row = moduleRow(mod, () => {
+      selected[group] = mod.name; renderGroup(group, mods, makePanel); renderLive();
+      document.querySelector(`[data-mod="${mod.name}"]`).focus({ preventScroll: true });
+      if (matchMedia('(max-width: 860px)').matches) detail.scrollIntoView({ block: 'start' });
+    });
+    row.classList.toggle('selected', isSelected);
+    row.querySelector('.mod-title').setAttribute('aria-pressed', String(isSelected));
+    return row;
+  }));
+  const mod = mods.find((m) => m.name === selected[group]);
+  detail.replaceChildren(el('h2', { textContent: `Réglages de ${mod.name}` }), makePanel(mod));
+}
+function renderTabMarks() {
+  const marks = { farm: farmMods(), mining: miningMods(), tools: toolMods() };
+  for (const [tab, mods] of Object.entries(marks)) {
+    const on = mods.filter((m) => modules[m.name].autoStart).length;
+    $(`tab-${tab}`).classList.toggle('on', on > 0);
+    $(`tab-${tab}`).title = on ? `${on} module${on > 1 ? 's' : ''} activé${on > 1 ? 's' : ''}` : '';
+  }
+}
+
+/* Onglets */
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function showTab(name, focus) {
+  if (!tabs.some((t) => t.id === `tab-${name}`)) name = 'server';
+  for (const tab of tabs) {
+    const active = tab.id === `tab-${name}`;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $(tab.getAttribute('aria-controls')).hidden = !active;
+    if (active && focus) tab.focus();
+  }
+  try { localStorage.setItem('tab', name); } catch { /* préférence facultative */ }
+}
+for (const tab of tabs) {
+  tab.onclick = () => showTab(tab.id.slice(4));
+  tab.onkeydown = (e) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (step) showTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length].id.slice(4), true);
+  };
+}
+function renderLive() {
+  for (const mod of setup.modules) $(`live-${mod.name}`).textContent = live.activeModules.includes(mod.name) ? 'Actif en jeu' : '';
+}
+
+/* État du serveur */
+function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+function renderState() {
+  const go = $('go'), s = live.status, target = live.server ? live.server.host : server.host;
+  let title, text, failed = false;
+  if (offline) {
+    failed = true; title = 'Interface déconnectée';
+    text = 'La fenêtre noire du serveur a été fermée. Relancez « Lancer Bedrock MITM.bat ».';
+  } else if (localError || (s === 'stopped' && live.error)) {
+    failed = true; title = 'Le serveur ne peut pas démarrer'; text = localError || live.error;
+  } else if (s === 'starting') {
+    title = 'Démarrage en cours';
+    text = live.authCode ? 'En attente de votre connexion Microsoft.' : `Connexion à ${target}.`;
+  } else if (s === 'running' && live.player) {
+    title = `${live.player} est en jeu`; text = `Connecté à ${target}. Vos réglages de modules s'appliquent en direct.`;
+  } else if (s === 'running') {
+    title = 'Serveur démarré'; text = `Dans Minecraft, onglet Serveurs, rejoignez 127.0.0.1 avec le port ${live.listenPort}.`;
+  } else if (s === 'stopping') { title = 'Arrêt en cours'; text = ''; }
+  else { title = 'Serveur arrêté'; text = server.host ? `Prêt à se connecter à ${server.host}.` : "Entrez l'adresse d'un serveur pour commencer."; }
+  setText($('stateTitle'), title); setText($('stateText'), text);
+  $('state').classList.toggle('failed', failed);
+  go.disabled = offline || s === 'starting' || s === 'stopping';
+  go.classList.toggle('stop', s === 'running');
+  setText(go, s === 'running' ? 'Arrêter le serveur' : 'Démarrer le serveur');
+  for (const id of ['host', 'port', 'version']) $(id).disabled = s !== 'stopped';
+  $('auth').hidden = offline || !live.authCode;
+  if (live.authCode) {
+    setText($('authCode'), live.authCode.code); setText($('authLink'), live.authCode.url);
+    if (/^https:\/\//.test(live.authCode.url)) $('authLink').href = live.authCode.url;
+  }
+}
+$('go').onclick = async () => {
+  const stopping = live.status === 'running';
+  if (!stopping) readServer();
+  clearTimeout(saveTimer);
+  localError = null; $('go').disabled = true;
+  try { await (stopping ? api('stop', {}) : api('start', payload())); }
+  catch (err) { fail(err); if (/adresse|serveur/i.test(err.message)) { showTab('server'); $('host').setAttribute('aria-invalid', 'true'); $('host').focus(); } }
+  await poll();
+};
+async function poll() {
+  try {
+    const data = await api(`status?after=${lastLog}`);
+    if (offline) { location.reload(); return; }
+    live = data;
+    const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+    for (const line of data.logs) {
+      if (line.id <= lastLog) continue;
+      lastLog = line.id;
+      log.append(el('div', { className: line.level, textContent: line.text }));
+    }
+    while (log.childElementCount > 500) log.firstChild.remove();
+    if (atEnd) log.scrollTop = log.scrollHeight;
+    renderLive();
+  } catch { offline = true; }
+  renderState();
+}
+$('logBox').ontoggle = () => { $('log').scrollTop = $('log').scrollHeight; };
+
+(async () => {
+  setup = await api('setup');
+  ({ server, favorites, modules } = setup.settings);
+  $('version').append(new Option('Automatique', ''), ...setup.versions.map((v) => new Option(v, v)));
+  fillServer(); renderFavs(); renderGroup('farm', farmMods(), farmPanel); renderGroup('mining', miningMods(), miningPanel); renderTabMarks();
+  $('toolList').replaceChildren(...toolMods().map((mod) => moduleRow(mod)));
+  let tab = 'server';
+  try { tab = localStorage.getItem('tab') ?? tab; } catch { /* préférence facultative */ }
+  showTab(tab);
+  await poll();
+  setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>
