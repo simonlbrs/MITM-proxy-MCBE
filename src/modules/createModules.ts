@@ -9,18 +9,27 @@ import { AutoNetherWartModule } from './game/AutoNetherWartModule.js';
 import { AutoPotatoModule } from './game/AutoPotatoModule.js';
 import { AutoWheatModule } from './game/AutoWheatModule.js';
 import { MiningModule } from './game/MiningModule.js';
+import { matchesServer, type ServerModules } from './ServerModules.js';
 
-/** Modules personnels de `src/private/`, exclu de Git. Le programme fonctionne aussi sans ce dossier. */
-async function loadPrivateModules(): Promise<() => BotModule[]> {
-  const entry = ['index.ts', 'index.js']
-    .map((file) => new URL(`../private/${file}`, import.meta.url))
-    .find((url) => fs.existsSync(url));
-  if (!entry) return () => [];
-  const { createPrivateModules } = (await import(entry.href)) as { createPrivateModules: () => BotModule[] };
-  return createPrivateModules;
+const privateFolder = new URL('../private/', import.meta.url);
+
+/** Charge chaque dossier de `src/private/`, exclu de Git. Le programme fonctionne aussi sans aucun d'eux. */
+async function loadServerModules(): Promise<Array<ServerModules & { id: string }>> {
+  if (!fs.existsSync(privateFolder)) return [];
+  const servers: Array<ServerModules & { id: string }> = [];
+  for (const { name: id } of fs.readdirSync(privateFolder, { withFileTypes: true }).filter((e) => e.isDirectory())) {
+    const entry = ['index.ts', 'index.js']
+      .map((file) => new URL(`${encodeURIComponent(id)}/${file}`, privateFolder))
+      .find((url) => fs.existsSync(url));
+    if (!entry) continue;
+    const { serverModules } = (await import(entry.href)) as { serverModules: ServerModules };
+    servers.push({ id, ...serverModules });
+  }
+  return servers;
 }
 
-const createPrivateModules = await loadPrivateModules();
+/** Serveurs qui ont leurs propres modules. `id` est le nom de leur dossier. */
+export const dedicatedServers = await loadServerModules();
 
 /** Récolte et minage. */
 function createGameModules(): BotModule[] {
@@ -40,7 +49,11 @@ function createDebugModules(): BotModule[] {
   return [new LookBlockModule(), new HeldItemModule()];
 }
 
-/** Liste des modules du serveur local. Un module ajouté ici apparaît en jeu et dans l'interface. */
-export function createModules(): BotModule[] {
-  return [...createGameModules(), ...createPrivateModules(), ...createDebugModules()];
+/**
+ * Modules disponibles sur un serveur : ceux de base et ceux qui lui sont réservés.
+ * Sans adresse, retourne les modules de tous les serveurs.
+ */
+export function createModules(host?: string): BotModule[] {
+  const servers = dedicatedServers.filter((server) => host === undefined || matchesServer(server, host));
+  return [...createGameModules(), ...servers.flatMap((server) => server.createModules()), ...createDebugModules()];
 }

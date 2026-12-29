@@ -485,7 +485,7 @@ export class MitmServer {
     this.commands = new CommandManager(this, config.commandPrefix || '.');
 
     // Enregistrement des modules embarqués
-    for (const module of createModules()) {
+    for (const module of createModules(config.host)) {
       this.modules.register(module);
     }
     this.applyModuleSettings(config.moduleSettings ?? {});

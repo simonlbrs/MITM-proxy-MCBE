@@ -67,7 +67,7 @@
   .del { width: 40px; background: none; border: 0; color: var(--leaf); font-size: 19px; }
   .del:hover { color: var(--alert); }
 
-  #farmList .mod, #miningList .mod { padding: 0 12px 0 14px; }
+  .mod-list .mod { padding: 0 12px 0 14px; }
   .mod.selected { background: var(--plot); box-shadow: inset 3px 0 var(--wheat); }
   .mod { border-top: 1px solid var(--furrow); }
   .mod:last-child { border-bottom: 1px solid var(--furrow); }
@@ -195,7 +195,7 @@
     <div class="cols">
       <div>
         <h2>Cultures</h2>
-        <div id="farmList"></div>
+        <div class="mod-list" id="farmList"></div>
         <p class="hint" style="margin-top:14px">Un module activé démarre dès que vous arrivez sur le serveur.</p>
       </div>
       <div id="farmDetail"></div>
@@ -206,7 +206,7 @@
     <div class="cols">
       <div>
         <h2>Mines</h2>
-        <div id="miningList"></div>
+        <div class="mod-list" id="miningList"></div>
         <p class="hint" style="margin-top:14px">Un module activé démarre dès que vous arrivez sur le serveur.</p>
       </div>
       <div id="miningDetail"></div>
@@ -283,7 +283,7 @@ function readServer() {
   server = { host, port: Number($('port').value) || 0, version: $('version').value };
   localError = null;
   $('host').removeAttribute('aria-invalid');
-  renderFavs(); renderState(); save();
+  renderFavs(); renderDedicatedTabs(); renderState(); save();
 }
 function renderFavs() {
   $('favs').replaceChildren(...favorites.map((fav) => {
@@ -294,7 +294,7 @@ function renderFavs() {
     pick.onclick = () => {
       server = { host: fav.host, port: fav.port, version: fav.version };
       localError = null; $('host').removeAttribute('aria-invalid');
-      fillServer(); renderFavs(); renderState(); save();
+      fillServer(); renderFavs(); renderDedicatedTabs(); renderState(); save();
       $('favs').children[favorites.indexOf(fav)].firstChild.focus();
     };
     const del = el('button', { className: 'del', type: 'button', textContent: '×', title: 'Retirer des favoris' });
@@ -447,9 +447,11 @@ function moduleRow(mod, onSelect) {
   return el('div', { className: 'mod' }, el('div', { className: 'mod-head' },
     title, el('span', { className: 'live', id: `live-${mod.name}` }), el('label', { className: 'switch' }, box, el('i'))));
 }
-const farmMods = () => setup.modules.filter((m) => m.crops);
-const miningMods = () => setup.modules.filter((m) => m.miningTargets);
-const toolMods = () => setup.modules.filter((m) => !m.crops && !m.miningTargets);
+const isDedicated = (mod) => setup.dedicatedServers.some((s) => s.modules.includes(mod.name));
+const farmMods = () => setup.modules.filter((m) => m.crops && !isDedicated(m));
+const miningMods = () => setup.modules.filter((m) => m.miningTargets && !isDedicated(m));
+const toolMods = () => setup.modules.filter((m) => !m.crops && !m.miningTargets && !isDedicated(m));
+const dedicatedMods = (target) => setup.modules.filter((m) => target.modules.includes(m.name));
 
 /* Liste de modules à gauche, réglages du module choisi à droite */
 const selected = { farm: 'allcrops', mining: 'mining' };
@@ -471,6 +473,7 @@ function renderGroup(group, mods, makePanel) {
 }
 function renderTabMarks() {
   const marks = { farm: farmMods(), mining: miningMods(), tools: toolMods() };
+  for (const target of setup.dedicatedServers) marks[`only-${target.id}`] = dedicatedMods(target);
   for (const [tab, mods] of Object.entries(marks)) {
     const on = mods.filter((m) => modules[m.name].autoStart).length;
     $(`tab-${tab}`).classList.toggle('on', on > 0);
@@ -479,10 +482,11 @@ function renderTabMarks() {
 }
 
 /* Onglets */
-const tabs = [...document.querySelectorAll('[role=tab]')];
+const visibleTabs = () => [...document.querySelectorAll('[role=tab]:not([hidden])')];
 function showTab(name, focus) {
+  const tabs = visibleTabs();
   if (!tabs.some((t) => t.id === `tab-${name}`)) name = 'server';
-  for (const tab of tabs) {
+  for (const tab of document.querySelectorAll('[role=tab]')) {
     const active = tab.id === `tab-${name}`;
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
@@ -491,12 +495,39 @@ function showTab(name, focus) {
   }
   try { localStorage.setItem('tab', name); } catch { /* préférence facultative */ }
 }
-for (const tab of tabs) {
+function bindTab(tab) {
   tab.onclick = () => showTab(tab.id.slice(4));
   tab.onkeydown = (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], tabs = visibleTabs();
     if (step) showTab(tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length].id.slice(4), true);
   };
+}
+document.querySelectorAll('[role=tab]').forEach(bindTab);
+
+/* Un onglet par serveur qui a ses propres modules, visible seulement quand ce serveur est choisi */
+function addDedicatedTab(target) {
+  const group = `only-${target.id}`;
+  const tab = el('button', { type: 'button', id: `tab-${group}`, textContent: target.name, hidden: true });
+  tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', `panel-${group}`);
+  const panel = el('section', { id: `panel-${group}`, hidden: true },
+    el('div', { className: 'cols' },
+      el('div', {}, el('h2', { textContent: `Modules ${target.name}` }), el('div', { className: 'mod-list', id: `${group}List` }),
+        el('p', { className: 'hint', style: 'margin-top:14px', textContent: `Un module activé démarre dès que vous arrivez sur ${target.name}.` })),
+      el('div', { id: `${group}Detail` })));
+  panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', tab.id);
+  $('tab-tools').before(tab); $('panel-tools').before(panel);
+  bindTab(tab);
+  selected[group] = target.modules[0];
+  renderGroup(group, dedicatedMods(target), (mod) =>
+    mod.crops ? farmPanel(mod) : mod.miningTargets ? miningPanel(mod) : el('div', {}, ...customControls(mod)));
+}
+function renderDedicatedTabs() {
+  const host = server.host.toLowerCase();
+  for (const { id, hosts } of setup.dedicatedServers) {
+    const tab = $(`tab-only-${id}`);
+    tab.hidden = !hosts.some((known) => host === known || host.endsWith(`.${known}`));
+    if (tab.hidden && tab.getAttribute('aria-selected') === 'true') showTab('server');
+  }
 }
 function renderLive() {
   for (const mod of setup.modules) $(`live-${mod.name}`).textContent = live.activeModules.includes(mod.name) ? 'Actif en jeu' : '';
@@ -565,7 +596,9 @@ $('logBox').ontoggle = () => { $('log').scrollTop = $('log').scrollHeight; };
   setup = await api('setup');
   ({ server, favorites, modules } = setup.settings);
   $('version').append(new Option('Automatique', ''), ...setup.versions.map((v) => new Option(v, v)));
-  fillServer(); renderFavs(); renderGroup('farm', farmMods(), farmPanel); renderGroup('mining', miningMods(), miningPanel); renderTabMarks();
+  fillServer(); renderFavs(); renderGroup('farm', farmMods(), farmPanel); renderGroup('mining', miningMods(), miningPanel);
+  setup.dedicatedServers = setup.dedicatedServers.filter((s) => s.modules.length);
+  setup.dedicatedServers.forEach(addDedicatedTab); renderDedicatedTabs(); renderTabMarks();
   $('toolList').replaceChildren(...toolMods().map((mod) => moduleRow(mod)));
   let tab = 'server';
   try { tab = localStorage.getItem('tab') ?? tab; } catch { /* préférence facultative */ }

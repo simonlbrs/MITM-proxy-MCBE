@@ -4,7 +4,7 @@ import { MitmServer, type AuthCode, type MitmConfig } from '../core/MitmServer.j
 import { CropFarmModule } from '../modules/game/CropFarmModule.js';
 import { MiningModule } from '../modules/game/MiningModule.js';
 import { isCustomizable } from '../modules/ModuleOptions.js';
-import { createModules } from '../modules/createModules.js';
+import { createModules, dedicatedServers } from '../modules/createModules.js';
 import {
   FARM_LIMITS,
   MINING_LIMITS,
@@ -54,6 +54,12 @@ export class MitmController {
       settings: this.settings,
       limits: { farm: FARM_LIMITS, mining: MINING_LIMITS },
       versions: Object.keys(Versions).slice(-12).sort((a, b) => Versions[b]! - Versions[a]!),
+      dedicatedServers: dedicatedServers.map((server) => ({
+        id: server.id,
+        name: server.name,
+        hosts: server.hosts,
+        modules: server.createModules().map((module) => module.name)
+      })),
       modules: createModules().map((module) => ({
         name: module.name,
         description: module.description,

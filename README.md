@@ -88,6 +88,7 @@ L'interface a quatre onglets. Un carré jaune signale un onglet dont un module e
   - la portée autour de vos pieds, de 1 à 8 blocs. Le serveur peut refuser les blocs trop éloignés ;
   - pour `allcrops`, les cultures à casser.
 - **Minage :** un interrupteur par module. Cliquez dessus pour régler les blocs à miner, la vitesse (de 0,5 à 20 blocs par seconde) et la portée (de 1 à 8 blocs).
+- **Onglet d'un serveur :** apparaît entre **Minage** et **Debug** quand l'adresse choisie a ses propres modules (voir *Modules réservés à un serveur*).
 - **Debug :** modules d'inspection et journal du serveur local.
 - **Activation :** un module activé démarre dès votre arrivée sur le serveur.
 - **Démarrer le serveur :** lance le serveur local avec ces choix. Si une connexion Microsoft est nécessaire, le code s'affiche dans l'interface.
@@ -267,7 +268,7 @@ Cela fonctionne aussi pour un retour au lobby ou plusieurs transferts de suite. 
 
 Créez une classe héritant de `BotModule` dans `src/modules/game/` (action en jeu) ou `src/modules/debug/` (inspection), puis ajoutez-la à la liste correspondante de `src/modules/createModules.ts`. Elle apparaît alors en jeu et dans l'interface.
 
-- **Module personnel :** pour qu'il reste hors de Git, placez-le dans `src/private/` et renvoyez-le depuis la fonction `createPrivateModules` de `src/private/index.ts`. Ce dossier est facultatif et chargé automatiquement.
+- **Module réservé à un serveur :** voir la section suivante.
 - **Hooks à surcharger :** `onEnable`, `onDisable`, `onTick`, `onClientbound`, `onServerbound`.
 - **Méthodes utilitaires :** `sendChat`, `sendCommand`, `selectSlot`, `sendLocalMessage`.
 - **Modifier un paquet :** changez `params`, puis mettez `des.modified = true`. Sans cela, le paquet d'origine est relayé.
@@ -292,6 +293,26 @@ export class AutoLookModule extends BotModule {
 }
 ```
 
+### Modules réservés à un serveur
+
+Créez un dossier par serveur dans `src/private/` (exclu de Git), avec un fichier `index.ts` :
+
+```ts
+import type { ServerModules } from '../../modules/ServerModules.js';
+import { MonModule } from './MonModule.js';
+
+export const serverModules: ServerModules = {
+  name: 'Exemple',
+  hosts: ['exemple.com'],
+  createModules: () => [new MonModule()]
+};
+```
+
+- Le dossier est détecté au lancement, sans rien modifier d'autre.
+- Son onglet porte le nom `name` et n'apparaît que si l'adresse choisie correspond à `hosts` (sous-domaines compris, donc `play.exemple.com` aussi).
+- Ses modules n'existent que sur ce serveur : ailleurs, ils ne démarrent pas et n'apparaissent pas dans `.modules`.
+- Donnez à chaque module un nom unique, même d'un serveur à l'autre.
+
 ---
 
 ## Structure du Projet
@@ -309,7 +330,7 @@ src/
 ├── modules/                  BotModule, ModuleManager, ModuleOptions et createModules
 │   ├── game/                 Récolte et minage
 │   └── debug/                Inspection : lookblock et helditem
-├── private/                  Modules personnels, facultatifs et exclus de Git
+├── private/                  Modules réservés à un serveur, un dossier chacun, exclus de Git
 ├── settings/                 Validation et enregistrement de settings.json
 ├── state/                    PlayerState et WorldTracker
 ├── ui/                       Serveur local de l'interface et pilotage du serveur local
