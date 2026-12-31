@@ -6,39 +6,123 @@ Conçu pour exécuter des modules d'automatisation directement au niveau réseau
 
 ---
 
-## Prérequis
+## Installation pas à pas (Windows)
 
-- **Node.js 20+**
-- **Minecraft Bedrock Edition** (Windows 10/11 UWP/GDK, mobile ou console sur le même LAN)
-- **Windows uniquement (Connexion locale `127.0.0.1`) :** Autoriser le loopback réseau pour l'application UWP Minecraft Bedrock.
+Aucune connaissance technique n'est nécessaire. Suivez les étapes dans l'ordre : les quatre premières ne sont à faire qu'une fois.
 
-### Autoriser le Loopback UWP sur Windows (Obligatoire sur le même PC)
+**Il vous faut :** un PC sous Windows 10 ou 11 (64 bits), Minecraft Bedrock, un compte Microsoft avec le jeu, et Internet.
 
-Par défaut, Windows bloque les connexions réseau locales (`127.0.0.1` / `localhost`) émises par les applications UWP/Microsoft Store. Ouvrez **PowerShell en tant qu'Administrateur** et exécutez :
+### 1. Installer Node.js
 
-```powershell
-CheckNetIsolation LoopbackExempt -a -n="Microsoft.MinecraftUWP_8wekyb3d8bbwe"
-```
+Node.js est le logiciel gratuit qui fait fonctionner le programme. `npm` est installé avec lui, il n'y a rien d'autre à télécharger.
 
-*(Alternative par SID applicatif si nécessaire)* :
-```powershell
-CheckNetIsolation.exe LoopbackExempt -a -p=S-1-15-2-1958404141-86561845-1752920682-3514627264-368642714-62675701-733520436
-```
+1. Allez sur <https://nodejs.org/fr/download>.
+2. Gardez la version marquée **LTS** et cliquez sur le bouton **Installateur** qui se termine par **(.msi)**.
+3. Ouvrez le fichier téléchargé et cliquez sur **Next** à chaque étape, sans rien changer, puis sur **Install** et **Finish**.
 
-Pour vérifier que l'exemption est bien active :
-```powershell
-CheckNetIsolation LoopbackExempt -s
-```
+> Si une page propose d'installer des outils supplémentaires (*Tools for Native Modules*), laissez la case décochée.
+
+### 2. Télécharger Bedrock MITM
+
+1. En haut de cette page GitHub, cliquez sur le bouton vert **Code**, puis sur **Download ZIP**.
+2. Ouvrez votre dossier **Téléchargements**, faites un clic droit sur le fichier ZIP, puis **Extraire tout...** et **Extraire**.
+3. Déplacez le dossier obtenu où vous voulez, par exemple dans **Documents**.
+
+> N'ouvrez pas le programme directement depuis le ZIP : il doit d'abord être extrait.
+
+### 3. Autoriser Minecraft à se connecter à votre PC
+
+Windows empêche par défaut Minecraft de se connecter à un programme du même PC. Une seule commande suffit à l'autoriser :
+
+1. Cliquez sur **Démarrer**, tapez `powershell`, faites un clic droit sur **Windows PowerShell**, puis **Exécuter en tant qu'administrateur**. Répondez **Oui**.
+2. Copiez cette ligne, collez-la dans la fenêtre bleue (clic droit pour coller), puis appuyez sur **Entrée** :
+
+   ```powershell
+   CheckNetIsolation LoopbackExempt -a -n="Microsoft.MinecraftUWP_8wekyb3d8bbwe"
+   ```
+
+3. Fermez la fenêtre. Si Minecraft était ouvert, redémarrez-le.
+
+### 4. Lancer le programme
+
+1. Dans le dossier extrait, double-cliquez sur **`Lancer Bedrock MITM.bat`**.
+2. Si Windows affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis **Exécuter quand même**. Ce message est normal pour un fichier téléchargé.
+3. La première fois, attendez quelques minutes : le programme télécharge ce dont il a besoin. Les lignes `npm warn` sont sans gravité.
+4. Si le pare-feu Windows pose une question, autorisez les **réseaux privés** uniquement.
+5. L'interface s'ouvre toute seule.
+
+**Gardez la fenêtre noire ouverte** pendant que vous jouez : la fermer arrête le programme.
+
+### 5. Choisir un serveur
+
+1. Dans l'onglet **Serveur**, entrez l'adresse du serveur où vous voulez jouer, par exemple `play.exemple.com`. Le port est presque toujours `19132`.
+2. Dans les autres onglets, activez les modules voulus.
+3. Cliquez sur **Démarrer le serveur**.
+4. La première fois, un code Microsoft s'affiche. Cliquez sur le lien, entrez le code et connectez-vous avec le compte qui possède Minecraft.
+
+### 6. Rejoindre depuis Minecraft
+
+1. Dans Minecraft, allez dans **Jouer**, onglet **Serveurs**, puis **Ajouter un serveur**.
+2. Remplissez les champs :
+   - **Nom :** `Bedrock MITM`
+   - **Adresse :** `127.0.0.1`
+   - **Port :** `19132`
+3. Enregistrez, puis rejoignez ce serveur. Si Minecraft demande de faire confiance au serveur, acceptez.
+
+Vous arrivez sur le serveur choisi à l'étape 5. Tapez `.help` dans le chat pour voir les commandes.
+
+**Les fois suivantes :** double-cliquez sur `Lancer Bedrock MITM.bat`, cliquez sur **Démarrer le serveur**, puis rejoignez `Bedrock MITM` dans Minecraft. Pour changer de serveur, changez l'adresse dans l'interface, jamais dans Minecraft.
+
+> **Attention :** beaucoup de serveurs interdisent l'automatisation et peuvent vous bannir. Lisez leur règlement.
+
+### En cas de problème
+
+| Ce que vous voyez | Que faire |
+| :--- | :--- |
+| « Node.js n'est pas installe » | Refaites l'étape 1, puis relancez le programme. Si le message reste, redémarrez le PC. |
+| « Votre version de Node.js est trop ancienne » | Refaites l'étape 1 : la nouvelle version remplace l'ancienne. |
+| « Extrayez d'abord le fichier ZIP » | Refaites l'étape 2. |
+| « L'installation a echoue » | Vérifiez votre connexion Internet, supprimez le dossier `node_modules` s'il existe, puis relancez. |
+| La fenêtre noire se ferme toute seule | Vérifiez que le ZIP est bien extrait, puis relancez. |
+| Minecraft ne trouve pas `127.0.0.1` | Vérifiez que l'interface indique que le serveur est démarré, refaites l'étape 3, puis redémarrez Minecraft. |
+| Le port `19132` est déjà utilisé | Fermez l'autre fenêtre de Bedrock MITM ou l'autre serveur Minecraft ouvert sur ce PC. |
+
+### Mettre à jour
+
+1. Fermez le programme et téléchargez à nouveau le ZIP (étape 2).
+2. Copiez de l'ancien dossier vers le nouveau `settings.json` et le dossier `profiles`, pour garder vos réglages et votre connexion.
+
+**Ne partagez jamais le dossier `profiles`** : il contient votre connexion Microsoft.
 
 ---
 
-## Installation
+## Utilisation
 
-```bash
-npm install
-```
+### Interface
 
-Copiez ou adaptez `config.json` (initialisé depuis `config.example.json`) :
+L'interface a quatre onglets. Un carré jaune signale un onglet dont un module est activé.
+
+- **Serveur :** entrez une adresse (`play.exemple.com`) ou une IP, avec son port et sa version. `adresse:port` est aussi accepté. Enregistrez vos favoris, puis cliquez dessus pour les reprendre.
+- **Farm :** un interrupteur par module de farm. Cliquez sur un module pour régler :
+  - le délai entre deux plants, de 0,5 à 20 ticks (0,5 = 40 plants/s, 1 = 20/s, 2 = 10/s) ;
+  - la portée autour de vos pieds, de 1 à 8 blocs. Le serveur peut refuser les blocs trop éloignés ;
+  - pour `allcrops`, les cultures à casser.
+- **Minage :** un interrupteur par module. Cliquez dessus pour régler les blocs à miner, la vitesse (de 0,5 à 20 blocs par seconde) et la portée (de 1 à 8 blocs).
+- **Onglet d'un serveur :** apparaît entre **Minage** et **Debug** quand l'adresse choisie a ses propres modules (voir *Modules réservés à un serveur*).
+- **Debug :** modules d'inspection et journal du serveur local.
+- **Activation :** un module activé démarre dès votre arrivée sur le serveur.
+- **Démarrer le serveur :** lance le serveur local avec ces choix. Si une connexion Microsoft est nécessaire, le code s'affiche dans l'interface.
+- **En cours de partie :** les réglages des modules s'appliquent immédiatement. Le serveur se change une fois le serveur local arrêté.
+
+Les choix sont enregistrés dans `settings.json` (exclu de Git). L'adresse, le port et la version de `config.json` ne servent qu'au premier lancement et au mode sans interface ; ses autres options restent utilisées.
+
+L'interface n'est accessible que depuis ce PC (`127.0.0.1:19180`, ou un autre port si celui-ci est pris). Variable `UI_PORT` pour changer de port, option `--no-open` pour ne pas ouvrir la fenêtre.
+
+---
+
+## Configuration avancée
+
+Facultatif : l'interface suffit pour un usage normal. Pour changer les autres options, copiez `config.example.json` sous le nom `config.json`, puis modifiez-le :
 
 ```json
 {
@@ -74,29 +158,14 @@ Un fichier `.env` à la racine (ou des variables d'environnement) est prioritair
 
 ---
 
-## Démarrage
+## Pour les développeurs
 
-Double-cliquez sur **`Lancer Bedrock MITM.bat`** (ou lancez `npm run dev`) : l'interface s'ouvre dans une fenêtre dédiée. Gardez la fenêtre de terminal ouverte, la fermer arrête le serveur local.
+Node.js 20 ou plus récent.
 
-### Interface
-
-L'interface a quatre onglets. Un carré jaune signale un onglet dont un module est activé.
-
-- **Serveur :** entrez une adresse (`play.exemple.com`) ou une IP, avec son port et sa version. `adresse:port` est aussi accepté. Enregistrez vos favoris, puis cliquez dessus pour les reprendre.
-- **Farm :** un interrupteur par module de farm. Cliquez sur un module pour régler :
-  - le délai entre deux plants, de 0,5 à 20 ticks (0,5 = 40 plants/s, 1 = 20/s, 2 = 10/s) ;
-  - la portée autour de vos pieds, de 1 à 8 blocs. Le serveur peut refuser les blocs trop éloignés ;
-  - pour `allcrops`, les cultures à casser.
-- **Minage :** un interrupteur par module. Cliquez dessus pour régler les blocs à miner, la vitesse (de 0,5 à 20 blocs par seconde) et la portée (de 1 à 8 blocs).
-- **Onglet d'un serveur :** apparaît entre **Minage** et **Debug** quand l'adresse choisie a ses propres modules (voir *Modules réservés à un serveur*).
-- **Debug :** modules d'inspection et journal du serveur local.
-- **Activation :** un module activé démarre dès votre arrivée sur le serveur.
-- **Démarrer le serveur :** lance le serveur local avec ces choix. Si une connexion Microsoft est nécessaire, le code s'affiche dans l'interface.
-- **En cours de partie :** les réglages des modules s'appliquent immédiatement. Le serveur se change une fois le serveur local arrêté.
-
-Les choix sont enregistrés dans `settings.json` (exclu de Git). L'adresse, le port et la version de `config.json` ne servent qu'au premier lancement et au mode sans interface ; ses autres options restent utilisées.
-
-L'interface n'est accessible que depuis ce PC (`127.0.0.1:19180`, ou un autre port si celui-ci est pris). Variable `UI_PORT` pour changer de port, option `--no-open` pour ne pas ouvrir la fenêtre.
+```bash
+npm install
+npm run dev
+```
 
 ### Sans interface
 ```bash
@@ -122,17 +191,15 @@ node dist/index.js
 Depuis **Minecraft Bedrock 1.26.50+ / 1.26.70+**, le jeu utilise **NetherNet (signalisation HTTP `/v1/join` sur TCP + WebRTC sur UDP)** à la place de RakNet :
 - Le serveur local détecte automatiquement si le serveur distant utilise **NetherNet HTTP (`/v1/join`)** ou **RakNet**.
 - Le serveur local expose localement **`GET /v1/join`** et **`POST /v1/join/{networkId}`** sur `listenPort` (`TCP 19132`), ce qui évite l'erreur **Terracotta** dans l'onglet **Serveurs**.
-- **Note sur l'onglet LAN sur le même PC :** Lorsque Minecraft est ouvert sur le même PC Windows, `Minecraft.Windows.exe` occupe déjà lui-même le port de découverte LAN `UDP 7551`. Sur la même machine, passez donc toujours par l'onglet **Serveurs -> `127.0.0.1` : `19132`** après avoir activé `CheckNetIsolation` ci-dessus !
+- **Note sur l'onglet LAN sur le même PC :** Lorsque Minecraft est ouvert sur le même PC Windows, `Minecraft.Windows.exe` occupe déjà lui-même le port de découverte LAN `UDP 7551`. Sur la même machine, passez donc toujours par l'onglet **Serveurs -> `127.0.0.1` : `19132`** après l'étape 3 de l'installation.
 
-1. Vérifiez avoir exécuté la commande `CheckNetIsolation` ci-dessus en **PowerShell Administrateur**, puis redémarrez Minecraft si nécessaire.
-2. Lancez le serveur local avec `npm.cmd run dev` (pensez à arrêter toute ancienne instance avec `Ctrl+C`).
-3. Dans **Minecraft Bedrock**, allez dans **Jouer -> Serveurs -> Ajouter un serveur** :
-   - **Nom :** `prox`
-   - **Adresse :** `127.0.0.1`
-   - **Port :** `19132` (ou `listenPort` configuré)
-4. **Première connexion :**
-   - Si Minecraft affiche un avertissement de certificat/identité du serveur local (*Trust On First Use / TOFU*), acceptez-le (la clé du serveur local est sauvegardée dans `./profiles/mitm-nethernet-key.pem`).
-   - En mode `offline: false`, le code Microsoft (`https://www.microsoft.com/link`) s'affiche **à la fois sur l'écran Minecraft et dans la console du serveur local**. Validez-le dans votre navigateur puis cliquez à nouveau sur **Rejoindre** (les jetons restent en cache dans `./profiles`).
+- **Certificat du serveur local :** à la première connexion, Minecraft peut demander de lui faire confiance (*Trust On First Use*). Sa clé est conservée dans `./profiles/mitm-nethernet-key.pem`.
+- **Code Microsoft :** avec `offline: false`, il s'affiche dans l'interface, sur l'écran de Minecraft et dans la console. Une fois validé, rejoignez à nouveau le serveur. Les jetons restent dans `./profiles`.
+- **Autorisation Windows :** pour vérifier l'étape 3 de l'installation, lancez `CheckNetIsolation LoopbackExempt -s`. Si le nom de l'application n'est pas reconnu, utilisez son SID :
+
+  ```powershell
+  CheckNetIsolation.exe LoopbackExempt -a -p=S-1-15-2-1958404141-86561845-1752920682-3514627264-368642714-62675701-733520436
+  ```
 
 ---
 

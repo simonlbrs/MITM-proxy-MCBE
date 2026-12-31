@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Windows attend ce format, y compris dans le ZIP telecharge depuis GitHub
+*.bat text eol=crlf

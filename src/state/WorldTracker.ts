@@ -30,7 +30,10 @@ const ORES = {
 export type OreName = keyof typeof ORES;
 /** Ce qu'un module de minage peut casser : un minerai, tous les blocs absents du jeu de base, ou un bloc précis. */
 export type MiningTarget = OreName | 'custom' | BlockName;
-/** Nom complet d'un bloc précis, par exemple `minecraft:emerald_ore`. */
+/**
+ * Nom complet d'un bloc précis, par exemple `minecraft:emerald_ore`. Pour un bloc du jeu de base, un état peut
+ * être exigé : `minecraft:cocoa[age=2]` ne désigne que le cacao mûr.
+ */
 export type BlockName = `${string}:${string}`;
 
 export const MINING_LABELS: Record<OreName | 'custom', string> = {
@@ -257,7 +260,7 @@ export class WorldTracker {
   private readonly cropRuntimeIds: Map<string, { all: Set<number>; mature: Set<number> }> = new Map();
 
   private readonly oreRuntimeIds: Map<string, Set<number>> = new Map();
-  /** `runtimeId` de tous les états d'un bloc, par nom complet (jeu de base et blocs du serveur). */
+  /** `runtimeId` de tous les états d'un bloc, par `BlockName` (jeu de base et blocs du serveur). */
   private readonly idsByName: Map<string, Set<number>> = new Map();
 
   /** Blocs ajoutés par le serveur (`start_game.block_properties`) dont le nom a pu être retrouvé. */
@@ -639,6 +642,9 @@ export class WorldTracker {
               .join(', ')
           : '';
         this.addNamedId(`minecraft:${s.name}`, runtimeId);
+        for (const [key, state] of Object.entries(s.states ?? {})) {
+          this.addNamedId(`minecraft:${s.name}[${key}=${String(state?.value ?? '')}]`, runtimeId);
+        }
         this.vanillaBlockLabels.set(
           runtimeId,
           stateStr ? `minecraft:${s.name} [${stateStr}]` : `minecraft:${s.name}`
